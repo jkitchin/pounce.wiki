@@ -21,3 +21,11 @@ that does not fit the reference manual.
   ordered ladder of recovery moves. Includes a feasible model that three
   trajectories agree is infeasible, and that solves in 4 iterations after one
   line of initialization.
+
+- **[A hair's width times a cliff](A-hairs-width-times-a-cliff)** — two solvers
+  both report `Optimal Solution Found` and disagree by 25% on a convex problem,
+  where only one answer is possible. A one-variable problem you can check by
+  hand shows the mechanism: interior-point solvers relax your bounds by a hair,
+  and the cost of that is the width of the nudge times how hard your solution
+  presses on the fence. Includes how we establish which answer is correct, and
+  why this affects 8 of 138 problems rather than the general case.
