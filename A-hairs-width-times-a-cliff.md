@@ -61,6 +61,8 @@ EXIT: Optimal Solution Found.
 
 and the answer is 25% below the true optimum. The tell is loud on the toy problem and silent on the real one.
 
+And a printed zero is not always a measurement. POUNCE has a row with the same name in the same block, and through 0.10.0 it was a hardcoded constant — `0.00e+00` on every solve, including the ones where its own returned point sat outside the declared box. The placeholder had a rationale recorded next to it: an interior-point iterate is bound-feasible by construction, so the number is ~0 at convergence. It is bound-feasible for the box the solver was *handed*, after the widening, which is precisely the box this page is about not being the one you wrote. POUNCE measures it now, on both arms, and prints the violation against the model **as declared** — constraint rows as well as variable bounds, which is the half Ipopt has no line for — in bold red.
+
 ## The formula that explains everything
 
 Here's the part worth remembering. There's a classical result that says: **the rate at which the optimal value improves when you loosen a constraint is that constraint's Lagrange multiplier.** Loosen everything by a width `δ`, and the answer shifts by roughly
@@ -111,7 +113,7 @@ Both solvers declared success on both problems. These models have thousands of c
 
 "It matches a file we call ground truth" is not much of an argument. Here are three checks that don't depend on trusting that file.
 
-**1. Its answer is actually feasible; we checked against the raw problem data.** Take the solution POUNCE returns and test it directly against the original constraints — no solver involved, just arithmetic.
+**1. Its answer is actually feasible; we checked against the raw problem data.** Take the solution POUNCE returns and test it directly against the original constraints — no solver involved, just arithmetic. (Computed from the problem data, note — not read off any solver's own bound-violation row.)
 
 |                 | violation of variable bounds | violation of constraints |
 |-----------------|------------------------------|--------------------------|
