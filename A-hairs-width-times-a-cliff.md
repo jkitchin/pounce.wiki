@@ -48,6 +48,19 @@ Variable bound violation:   9.9999090909090909e-09
 
 It is telling you, right there in the log, that the point it returned sits outside the bounds you gave it. That line has been in the output the whole time. It is easy to overlook.
 
+**But do not lean on that line, because it does not catch the real cases.** It reports violations of *variable* bounds only, and it is new in Ipopt 3.14 — before that the log said nothing at all. Ipopt's own documentation for `bound_relax_factor` warns about the half it does cover: *"the constraint violation reported by Ipopt at the end of the solution process does not include violations of the original (non-relaxed) variable bounds."* The other half has no line of its own. Ipopt relaxes the bounds on general constraint rows too, and the constraint violation it prints is measured against the relaxed rows — so it reads zero.
+
+LISWET1, below, is exactly the case the line misses. Its default run prints
+
+```
+Constraint violation....:   0.0000000000000000e+00
+Variable bound violation:   0.0000000000000000e+00
+Overall NLP error.......:   6.2875890074445841e-11
+EXIT: Optimal Solution Found.
+```
+
+and the answer is 25% below the true optimum. The tell is loud on the toy problem and silent on the real one.
+
 ## The formula that explains everything
 
 Here's the part worth remembering. There's a classical result that says: **the rate at which the optimal value improves when you loosen a constraint is that constraint's Lagrange multiplier.** Loosen everything by a width `δ`, and the answer shifts by roughly
@@ -133,6 +146,29 @@ We can even check the size against the formula. Predicting the shift as `δ × �
 
 The formula is exact on the toy problem and a solid upper bound on the real ones — always in the right direction, never overshooting. That's expected: the multiplier gives the *initial* rate of improvement, and on these problems the curvature of the objective claws part of it back as you move. It predicts the scale, not the last digit.
 
+## Turning it off in Ipopt
+
+All of this is a setting, so the obvious question is whether you can just change it. You can. Ipopt exposes the same knob under the same name, and `bound_relax_factor 0` — one line in an `ipopt.opt` file in the working directory — makes it return POUNCE's answer.
+
+Measured on Ipopt 3.14.19 / MUMPS:
+
+| problem         | true / published | Ipopt default      | Ipopt `bound_relax_factor 0` |
+|-----------------|------------------|--------------------|------------------------------|
+| the toy problem | 0                | −0.99999           | **9.1e-06**                  |
+| LISWET1         | 36.12240         | 27.12208 (25% low) | **36.12999** (2.1e-04 rel.)  |
+| YAO             | 197.7043         | 196.17712 (0.77%)  | **197.70426** (2.1e-07 rel.) |
+
+The 25% error becomes four correct digits and the 0.77% becomes seven. What remains on LISWET1 is ordinary convergence, not relaxation — the returned point is inside the original bounds either way. (POUNCE's default reaches ten digits on both; it also still carries `bound_relax_factor = 1e-8` on its *nonlinear* arm, for Ipopt compatibility. The problems on this page are convex QPs, which is the arm where POUNCE defaults to `0`.)
+
+**`honor_original_bounds` is not this fix**, and it is the option people reach for first — it was Ipopt's default through 3.13 and was switched to `no` in 3.14.0. It projects the *returned* x back inside your bounds after the fact; it does not change which problem was solved. Two consequences, both measured:
+
+- On the toy problem it returns `x = 0`, which looks right, while the objective reported next to it is still `−0.99999` — the value at the unprojected point. You get a point and an objective that do not correspond to each other.
+- On LISWET1 it changes nothing at all: the answer stays `27.12208`. The pressure there is on general constraint rows, and projection only touches variable bounds.
+
+`bound_relax_factor` changes the problem being solved. `honor_original_bounds` edits the output.
+
+**And it is not free.** The relaxation exists for robustness on models that start on or press against their bounds, and switching it off moves iteration counts in both directions — across POUNCE's own convex fixture corpus, swept at `bound_relax_factor=0` against the default, lines move by tens of percent each way. LISWET1 and YAO converge fine without it. That is a reason to test the knob on your model, not a reason to assume it is a free improvement.
+
 ## The important caveat: this is a narrow class
 
 It would be easy to over-read all of this, so let's be clear about scope.
@@ -146,8 +182,8 @@ So this is not "POUNCE beats Ipopt." It's a specific interaction between a unive
 ## What to take away
 
 1. **"Optimal Solution Found" means the solver's convergence test passed — not that the answer is right.** Those are different claims, and on this class of problem they come apart.
-2. **Check the bound-violation line in your solver log.** It's printed by default and it's the tell.
-3. **If your model has many tightly active constraints, try `bound_relax_factor=0`** (POUNCE now defaults to this on its convex path) and see whether your answer moves. If it moves a lot, it was the fence-nudge, and the unrelaxed answer is the one you want.
+2. **The bound-violation line in the log is a tell, but only for variable bounds.** When the pressure is on general constraint rows — which is the usual case on real models, LISWET1 included — every violation Ipopt prints reads zero. A clean log is not evidence.
+3. **If your model has many tightly active constraints, try `bound_relax_factor=0` and see whether your answer moves.** The option has the same name in both solvers: POUNCE defaults to `0` on its convex path, Ipopt defaults to `1e-8`. If the answer moves a lot, it was the fence-nudge, and the unrelaxed answer is the one you want. Do not substitute `honor_original_bounds` — it hides the symptom on variable bounds and does nothing for constraint rows.
 4. **Convex problems have one answer.** When two convex solvers disagree, don't reach for "different local minima" — that's not available. Someone is wrong, and it's a decidable question.
 
 
