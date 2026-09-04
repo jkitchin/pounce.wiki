@@ -1,0 +1,45 @@
+{
+ "s_barrier": 0.20800000000000002,
+ "rows": [
+  {
+   "n": 100,
+   "ell_default_l2": 0.019900743804199785,
+   "escape_default": 0.0946492587149617,
+   "minima_default": 1,
+   "solves_default": 20,
+   "escape_l2": 0.30005271472811346,
+   "minima_l2": 2,
+   "solves_l2": 3
+  },
+  {
+   "n": 200,
+   "ell_default_l2": 0.014106912317171967,
+   "escape_default": 0.07968903101979459,
+   "minima_default": 1,
+   "solves_default": 20,
+   "escape_l2": 0.30005271472811346,
+   "minima_l2": 2,
+   "solves_l2": 3
+  },
+  {
+   "n": 500,
+   "ell_default_l2": 0.008935341032175406,
+   "escape_default": 0.06342173650135888,
+   "minima_default": 1,
+   "solves_default": 20,
+   "escape_l2": 0.30005271472811346,
+   "minima_l2": 2,
+   "solves_l2": 5
+  },
+  {
+   "n": 1000,
+   "ell_default_l2": 0.00632139541241014,
+   "escape_default": 0.05334442534451715,
+   "minima_default": 1,
+   "solves_default": 20,
+   "escape_l2": 0.30005271472811346,
+   "minima_l2": 2,
+   "solves_l2": 5
+  }
+ ]
+}

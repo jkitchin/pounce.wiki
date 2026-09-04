@@ -29,3 +29,13 @@ that does not fit the reference manual.
   and the cost of that is the width of the nudge times how hard your solution
   presses on the fence. Includes how we establish which answer is correct, and
   why this affects 8 of 138 problems rather than the general case.
+
+- **[Why multistart misses solutions](Why-multistart-misses-solutions)** — the
+  lore says a hundred random starts will turn up the alternative solutions to a
+  large NLP. On a problem built to have exactly two minima, one a broad valley
+  and one a narrow slot, uniform multistart at `n = 1000` would need about
+  10^22 starts and deflation finds both in five solves. Why the hit rate is a
+  *measure* rather than a coverage question, why it collapses exponentially in
+  `n`, which of the six `find_minima` strategies survive that and which
+  cannot, and the one scaling detail that makes deflation fail at its defaults
+  on any discretised problem.
