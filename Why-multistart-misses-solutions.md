@@ -532,29 +532,3 @@ vanishing fraction of it.
    starts to see. Multistart cannot distinguish those two cases, and it does
    not tell you which one you are in.
 
-## Reproducing
-
-```
-landscape.py    the two-minimum problem (objective, gradient, Hessian)
-theory.py       std(s0) = sqrt(h/3) and the hit-probability model
-verify.py       confirms the landscape has exactly two minima
-experiment.py   headline, brute force, dimension sweep, all six methods
-calibrate.py    maximum-likelihood fit of s_eff to measured hit counts
-basin_map.py    basin map in (s, rho) plus the sampler clouds
-informed.py     hit rate under smooth-mode sampling
-sharpness.py    well width -> barrier -> hit rate
-metric.py       default vs L2 pole scaling
-methods.py      all six strategies, each with its scale knob swept
-methods2.py     pole/bump threshold, and cost at n = 1000
-figures.py      the four figures
-```
-
-Everything lives beside this page in the wiki repository, under
-[`multistart-vs-deflation/`](https://github.com/jkitchin/pounce/tree/master/multistart-vs-deflation). It needs only `pounce`,
-`numpy`, `scipy` and `matplotlib`.
-
-```
-python experiment.py && python calibrate.py && python basin_map.py \
-  && python informed.py && python sharpness.py && python metric.py \
-  && python methods.py && python methods2.py && python figures.py
-```
