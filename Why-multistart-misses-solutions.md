@@ -435,9 +435,11 @@ cannot.
 
 **Tunneling works but is ~250× slower per solve.** It minimises a merit
 function that pounce differentiates by **finite differences** — `O(n)` extra
-evaluations per iteration, with no way to supply an analytic gradient. At
-`n = 200` that is 18 s against deflation's 0.07 s; at `n = 1000` a single run
-had not finished in 15 minutes. It is the wrong tool for a large problem
+evaluations per iteration, with no way to supply an analytic gradient. Each
+evaluation is itself `O(n²)` on this problem, so a run scales as `O(n³)`:
+going from `n = 200` to `n = 1000` predicts 125×, i.e. 18 s becoming ~37 min.
+A single `n = 1000` run was abandoned after 30 minutes without finishing,
+which is consistent. It is the wrong tool for a large problem
 unless you specifically want its monotonically descending trail of minima.
 
 ### The three that don't — and each fails for a different reason
