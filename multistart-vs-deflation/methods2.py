@@ -21,6 +21,13 @@ from landscape import TwoMinima
 
 SEEDS = (0, 1, 2, 3, 4)
 
+# Tunneling differentiates its merit function by finite differences: O(n)
+# extra evaluations per iteration, each O(n^2) on this problem, so a run
+# scales as O(n^3).  Measured 18 s at n = 200, which predicts ~37 min at
+# n = 1000 -- a single run was abandoned there after 30 minutes.  Off by
+# default so this script finishes in a few minutes; set True to reproduce.
+RUN_TUNNELING_N1000 = False
+
 
 def trial(P, method, kw, seed, budget):
     t = time.time()
@@ -31,6 +38,12 @@ def trial(P, method, kw, seed, budget):
         strategy_kw=dict(kw))
     return (any(P.l2(x, P.u_sharp) < 2e-2 for x in r.minima),
             r.n_solves, time.time() - t)
+
+
+def dump(out):
+    """Write results incrementally, so an interrupt does not lose the run."""
+    with open("methods2.json", "w") as fh:
+        json.dump(out, fh, indent=1)
 
 
 def main():
@@ -54,15 +67,19 @@ def main():
               f"{np.mean([x[1] for x in d]):11.1f} {sum(x[0] for x in f):8d} "
               f"{np.mean([x[1] for x in f]):11.1f}")
     out["threshold"] = rows
+    dump(out)
 
-    print("\n2. cost at n = 1000 (3 seeds; tunneling 1 seed, it is slow)")
+    print(f"\n2. cost at n = 1000 (3 seeds; tunneling "
+          f"{'1 seed' if RUN_TUNNELING_N1000 else 'SKIPPED, see RUN_TUNNELING_N1000'})")
     Q = TwoMinima(n=1000)
     ihq = 1.0 / np.sqrt(Q.h)
     print(f"   {'method':>13} {'hits':>6} {'solves':>8} {'seconds':>9} {'s/solve':>9}")
     cost = []
-    for method, kw, seeds in (("deflation", {"length": 0.2 * ihq}, SEEDS[:3]),
-                              ("flooding", {"sigma": 0.2 * ihq}, SEEDS[:3]),
-                              ("tunneling", {"length": 0.2 * ihq}, SEEDS[:1])):
+    plan = [("deflation", {"length": 0.2 * ihq}, SEEDS[:3]),
+            ("flooding", {"sigma": 0.2 * ihq}, SEEDS[:3])]
+    if RUN_TUNNELING_N1000:
+        plan.append(("tunneling", {"length": 0.2 * ihq}, SEEDS[:1]))
+    for method, kw, seeds in plan:
         res = [trial(Q, method, kw, s, 20) for s in seeds]
         hits = sum(x[0] for x in res)
         sol = float(np.mean([x[1] for x in res]))
@@ -71,10 +88,8 @@ def main():
                      "solves": sol, "seconds": sec, "per_solve": sec / sol})
         print(f"   {method:>13} {hits:3d}/{len(seeds)} {sol:8.1f} {sec:9.1f} "
               f"{sec/sol:9.2f}")
-    out["cost_n1000"] = cost
-
-    with open("methods2.json", "w") as fh:
-        json.dump(out, fh, indent=1)
+        out["cost_n1000"] = cost
+        dump(out)
     print("\nwrote methods2.json")
 
 
